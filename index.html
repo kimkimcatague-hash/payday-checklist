@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#68713b">
+<meta name="description" content="A simple payday expense checklist.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Payday Checklist</title>
+<style>
+:root{--olive:#68713b;--olive-dark:#4f572b;--cream:#fbf8ef;--yellow:#ffe6a3;--yellow-light:#fff4d6;--ink:#343424;--muted:#77745f;--line:#e6d7a9;--green:#e4f1dc;--red:#fff0e9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--olive);color:white;padding:22px 18px 18px;position:sticky;top:0;z-index:3;box-shadow:0 2px 8px #0001}
+.head{max-width:760px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:22px;margin:0;font-weight:750;letter-spacing:.2px}
+.sub{font-size:12px;opacity:.85;margin-top:3px}
+select,button,input{font:inherit}
+.month{border:1px solid #ffffff66;background:#ffffff18;color:white;border-radius:12px;padding:9px 10px;max-width:145px}
+.month option{color:#222}
+main{max-width:760px;margin:18px auto;padding:0 14px 36px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.tab{border:1px solid #d8d2bd;background:white;color:var(--olive-dark);padding:12px;border-radius:14px;font-weight:700}
+.tab.active{background:var(--olive);color:white;border-color:var(--olive)}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.stat{background:white;border:1px solid #eee7d6;border-radius:14px;padding:12px 10px}
+.stat small{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}
+.stat strong{font-size:clamp(14px,3.5vw,19px);font-variant-numeric:tabular-nums}
+.card{background:var(--yellow);border-radius:22px;padding:18px 15px;box-shadow:0 4px 14px #6b5b2410}
+.cardtop{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #dfca8c;padding-bottom:12px;margin-bottom:8px}
+h2{font-size:20px;margin:0}
+.count{font-size:12px;color:#6c603d}
+.list{display:flex;flex-direction:column;gap:2px}
+.item{display:grid;grid-template-columns:28px minmax(0,1fr) 95px 34px;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #dfca8c}
+.item:last-child{border-bottom:0}
+.item input[type=checkbox]{width:21px;height:21px;accent-color:var(--olive);margin:0}
+.item .name{width:100%;min-width:0;border:0;border-bottom:1px solid #cdbb83;background:transparent;padding:7px 2px;color:var(--ink);outline:none}
+.item .amount{width:100%;border:0;border-bottom:1px solid #cdbb83;background:transparent;padding:7px 2px;text-align:right;color:var(--ink);outline:none}
+.item.paid .name{text-decoration:line-through;color:#77745f}
+.item.paid .amount{color:#77745f}
+.remove{border:0;background:transparent;color:#766b4c;font-size:22px;line-height:1;border-radius:8px;padding:3px}
+.remove:active{background:#0001}
+.addrow{display:flex;gap:8px;margin-top:14px}
+.addrow input{min-width:0;flex:1;border:1px solid #d8c68f;background:#fff8e7;border-radius:12px;padding:11px}
+.addrow button,.action{border:0;background:var(--olive);color:white;border-radius:12px;padding:11px 14px;font-weight:650}
+.hint{font-size:12px;color:#716747;margin:12px 2px 0}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tools button{background:white;border:1px solid #ddd6c5;color:var(--olive-dark);border-radius:11px;padding:9px 12px;font-size:13px}
+footer{text-align:center;color:var(--muted);font-size:11px;margin:18px 0}
+.empty{text-align:center;color:#786c4c;padding:22px 8px}
+@media(max-width:420px){.item{grid-template-columns:25px minmax(0,1fr) 78px 28px;gap:6px}.card{padding:15px 12px}.stat{padding:10px 8px}.addrow button{padding:10px}}
+</style>
+</head>
+<body>
+<header><div class="head"><div><h1>Payday Checklist</h1><div class="sub">Your bills, one tick at a time ♡</div></div><input class="month" id="month" type="month" aria-label="Choose month"></div></header>
+<main>
+  <div class="tabs">
+    <button class="tab active" data-payday="15">15th Salary</button>
+    <button class="tab" data-payday="30">30th Salary</button>
+  </div>
+  <section class="summary">
+    <div class="stat"><small>Total expenses</small><strong id="total">₱0.00</strong></div>
+    <div class="stat"><small>Paid</small><strong id="paid">₱0.00</strong></div>
+    <div class="stat"><small>Unpaid</small><strong id="unpaid">₱0.00</strong></div>
+  </section>
+  <section class="card">
+    <div class="cardtop"><h2 id="listTitle">15th Salary</h2><span class="count" id="count">0 / 0 paid</span></div>
+    <div class="list" id="list"></div>
+    <form class="addrow" id="addForm">
+      <input id="newName" placeholder="Add an expense (e.g. Water bill)" maxlength="70" aria-label="New expense name" required>
+      <input id="newAmount" placeholder="₱ Amount" inputmode="decimal" type="number" min="0" step="0.01" aria-label="Expense amount" style="max-width:112px">
+      <button type="submit">Add</button>
+    </form>
+    <p class="hint">Tick the box when you've paid. You can edit names and amounts anytime.</p>
+  </section>
+  <div class="tools">
+    <button id="reset">Reset this payday</button>
+    <button id="export">Export backup</button>
+    <button id="importBtn">Import backup</button>
+    <input id="importFile" type="file" accept="application/json" hidden>
+  </div>
+  <footer>Your changes are saved automatically on this device/browser.</footer>
+</main>
+<script>
+const STORAGE='payday-checklist-v1';
+const defaultData={
+  "15":[
+    {name:"Car amortization",amount:1500,paid:false},
+    {name:"Electricity",amount:0,paid:false},
+    {name:"Gas",amount:200,paid:false},
+    {name:"Food",amount:1000,paid:false},
+    {name:"St. Peter",amount:499,paid:false},
+    {name:"Mama",amount:500,paid:false},
+    {name:"Sloan",amount:3774,paid:false}
+  ],
+  "30":[]
+};
+let db={};let payday='15';
+const $=id=>document.getElementById(id);
+const monthInput=$('month');
+const now=new Date();monthInput.value=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+function key(){return STORAGE+'-'+monthInput.value}
+function load(){try{db=JSON.parse(localStorage.getItem(key()))||structuredClone(defaultData)}catch(e){db=JSON.parse(JSON.stringify(defaultData))}if(!db['15'])db['15']=[];if(!db['30'])db['30']=[]}
+function save(){localStorage.setItem(key(),JSON.stringify(db));render()}
+function money(n){return new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP'}).format(Number(n)||0)}
+function render(){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.payday===payday));
+  $('listTitle').textContent=payday+'th Salary';
+  const items=db[payday]||[];const list=$('list');list.innerHTML='';
+  if(!items.length){const p=document.createElement('div');p.className='empty';p.textContent='No expenses yet. Add your first item below!';list.appendChild(p)}
+  items.forEach((item,i)=>{
+    const row=document.createElement('div');row.className='item'+(item.paid?' paid':'');
+    const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!item.paid;cb.setAttribute('aria-label','Mark '+item.name+' paid');cb.addEventListener('change',()=>{item.paid=cb.checked;save()});
+    const name=document.createElement('input');name.className='name';name.value=item.name;name.setAttribute('aria-label','Expense name');name.addEventListener('change',()=>{item.name=name.value.trim()||'Untitled expense';save()});
+    const amount=document.createElement('input');amount.className='amount';amount.type='number';amount.min='0';amount.step='0.01';amount.inputMode='decimal';amount.value=item.amount||'';amount.placeholder='₱0';amount.setAttribute('aria-label','Amount');amount.addEventListener('change',()=>{item.amount=Math.max(0,Number(amount.value)||0);save()});
+    const del=document.createElement('button');del.className='remove';del.type='button';del.textContent='×';del.title='Delete expense';del.setAttribute('aria-label','Delete '+item.name);del.addEventListener('click',()=>{if(confirm('Delete this expense?')){db[payday].splice(i,1);save()}});
+    row.append(cb,name,amount,del);list.appendChild(row);
+  });
+  const total=items.reduce((s,x)=>s+(Number(x.amount)||0),0),paid=items.filter(x=>x.paid).reduce((s,x)=>s+(Number(x.amount)||0),0);
+  $('total').textContent=money(total);$('paid').textContent=money(paid);$('unpaid').textContent=money(total-paid);
+  $('count').textContent=`${items.filter(x=>x.paid).length} / ${items.length} paid`;
+}
+$('addForm').addEventListener('submit',e=>{e.preventDefault();const name=$('newName').value.trim();if(!name)return;db[payday].push({name,amount:Math.max(0,Number($('newAmount').value)||0),paid:false});$('newName').value='';$('newAmount').value='';save();$('newName').focus()});
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{payday=b.dataset.payday;render()}));
+monthInput.addEventListener('change',()=>{load();render()});
+$('reset').addEventListener('click',()=>{if(confirm('Mark every expense on this payday as unpaid? Your expense names and amounts will stay.')){db[payday].forEach(x=>x.paid=false);save()}});
+$('export').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({month:monthInput.value,data:db},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='payday-checklist-'+monthInput.value+'.json';a.click();URL.revokeObjectURL(a.href)});
+$('importBtn').addEventListener('click',()=>$('importFile').click());
+$('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const obj=JSON.parse(await f.text());const incoming=obj.data||obj;if(incoming['15']&&incoming['30']){if(confirm('Import and replace the checklist for the selected month?')){db=incoming;save()}}else alert('That backup file does not look valid.')}catch(err){alert('Could not read that backup file.')}e.target.value=''});
+load();render();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
